@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: s3cr3t
+      MYSQL_DATABASE: orders
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  order:
+    build: ./order
+    ports:
+      - "8080:8080"
+    environment:
+      - APPLICATION_PORT=8080
+      - ENV=prod
+      - DATA_SOURCE_URL=root:s3cr3t@tcp(mysql:3306)/orders?charset=utf8mb4&parseTime=True&loc=Local
+    depends_on:
+      - mysql
+
+  payment:
+    build: ./payment
+    ports:
+      - "8081:8081"
+    environment:
+      - APPLICATION_PORT=8081
+      - ENV=prod
+      - DATA_SOURCE_URL=root:s3cr3t@tcp(mysql:3306)/payments?charset=utf8mb4&parseTime=True&loc=Local
+    depends_on:
+      - mysql
+
+  shipping:
+    build: ./shipping
+    ports:
+      - "8082:8082"
+    environment:
+      - APPLICATION_PORT=8082
+      - ENV=prod
+      - DATA_SOURCE_URL=root:s3cr3t@tcp(mysql:3306)/shipping?charset=utf8mb4&parseTime=True&loc=Local
+    depends_on:
+      - mysql
