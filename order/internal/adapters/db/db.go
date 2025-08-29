@@ -8,6 +8,13 @@ import (
 	"gorm.io/gorm"
 )
 
+type Product struct {
+	gorm.Model
+	ID    string `gorm:"primaryKey"`
+	Name  string
+	Price float32
+}
+
 type Order struct {
 	gorm.Model
 	CustomerID int64
@@ -33,7 +40,7 @@ func NewAdapter(dataSourceUrl string) (*Adapter, error) {
 		return nil, fmt.Errorf("db connection error: %v", openErr)
 	}
 
-	err := db.AutoMigrate(&Order{}, &OrderItem{})
+	err := db.AutoMigrate(&Order{}, &OrderItem{}, &Product{})
 	if err != nil {
 		return nil, fmt.Errorf("db migration error: %v", err)
 	}
@@ -86,4 +93,16 @@ func (a Adapter) Save(order *domain.Order) error {
 		order.ID = int64(orderModel.ID)
 	}
 	return res.Error
+}
+
+func (a Adapter) CheckProductExists(productCode string) (bool, error) {
+	var product Product
+	res := a.db.First(&product, "id = ?", productCode)
+	if res.Error != nil {
+		if res.Error == gorm.ErrRecordNotFound {
+			return false, nil
+		}
+		return false, res.Error
+	}
+	return true, nil
 }
